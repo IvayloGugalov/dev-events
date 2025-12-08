@@ -4,7 +4,11 @@
   "typescript": true,
   "tailwind": true,
   "packageManager": "npm",
-  "addOnOptions": {},
+  "addOnOptions": {
+    "drizzle": {
+      "database": "sqlite"
+    }
+  },
   "git": true,
   "version": 1,
   "framework": "react-cra",
@@ -15,6 +19,7 @@
     "compiler",
     "oRPC",
     "t3env",
+    "drizzle",
     "tanstack-query",
     "shadcn"
   ]

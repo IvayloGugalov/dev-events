@@ -1,6 +1,16 @@
-import { addTodo, listTodos } from './todos'
+import { createBooking } from './bookings'
+import { createEvent, getAllEvents, getEventBySlug, getSimilarEventsBySlug } from './events'
 
-export default {
-  listTodos,
-  addTodo,
+const router = {
+  events: {
+    createEvent,
+    getAllEvents,
+    getEventBySlug,
+    getSimilarEventsBySlug,
+  },
+  bookings: {
+    createBooking,
+  }
 }
+
+export default router
