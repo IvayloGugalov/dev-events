@@ -1,37 +1,30 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import EventDetails from '@/components/EventDetails'
+import DefaultNotFoundComponent from '@/components/NotFound'
 import { orpc } from '@/orpc/client'
 
 export const Route = createFileRoute('/events/$slug')({
   loader: async ({ params, context }) => {
     const slug = params.slug
 
-    try {
-      // Check if event exists before prefetching
-      await context.queryClient.prefetchQuery(
-        orpc.events.getEventBySlug.queryOptions({
-          input: { slug },
-        }),
-      )
+    const event = await context.queryClient.ensureQueryData(
+      orpc.events.getEventBySlug.queryOptions({
+        input: { slug },
+      }),
+    )
 
-      // Prefetch similar events
-      await context.queryClient.prefetchQuery(
-        orpc.events.getSimilarEventsBySlug.queryOptions({
-          input: { slug },
-        }),
-      )
+    if (!event) throw notFound()
 
-      return { slug }
-    } catch (error) {
-      // If it's a notFound error, throw it to trigger 404
-      if (error instanceof Error && error.message === 'Event not found') {
-        throw notFound()
-      }
-      // Re-throw other errors
-      throw error
-    }
+    await context.queryClient.prefetchQuery(
+      orpc.events.getSimilarEventsBySlug.queryOptions({
+        input: { slug },
+      }),
+    )
+
+    return { slug }
   },
   component: RouteComponent,
+  notFoundComponent: () => <DefaultNotFoundComponent />,
 })
 
 function RouteComponent() {

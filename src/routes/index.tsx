@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
+import { Sparkles } from 'lucide-react'
 import EventCard from '@/components/EventCard'
 import ExploreBtn from '@/components/ExploreBtn'
 import { orpc } from '@/orpc/client'
@@ -16,11 +17,16 @@ function App() {
 
   return (
     <div className='min-h-screen'>
-      <section>
-        <h1>
+      <section className='space-y-4'>
+        <h1 className='text-center'>
           The Hub for Every Dev <br /> Event You Can't Miss
         </h1>
-        <p className='text-light-100 text-lg max-sm:text-sm text-center mt-5'>
+
+        <div className='flex mx-auto items-center gap-2 px-4 py-2 bg-primary/10 rounded-full border border-primary/20 w-fit'>
+          <Sparkles className='w-4 h-4 text-primary' />
+          <span className='text-sm font-medium text-primary'>Welcome to DevEvent</span>
+        </div>
+        <p className='text-light-100 text-lg max-sm:text-sm text-center'>
           Hackathons, Meetups, and Conferences, All in One Place
         </p>
       </section>

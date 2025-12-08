@@ -26,7 +26,7 @@ export const getEventBySlug = publicProcedure
     })
 
     if (!event) {
-      throw new Error('Event not found')
+      return null
     }
 
     return {
