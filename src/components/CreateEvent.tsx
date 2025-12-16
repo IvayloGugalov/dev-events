@@ -1,254 +1,455 @@
-import { useState } from 'react'
+import { useForm } from '@tanstack/react-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { format } from 'date-fns'
+import { ChevronDownIcon } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Calendar } from '@/components/ui/calendar'
 import { Input } from '@/components/ui/input'
-import { orpc } from '@/orpc/client'
+import { Label } from '@/components/ui/label'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { insertEventSchema } from '@/db/events'
+import { useCreateEvent } from '@/hooks/queries/events.queries'
 
 const CreateEvent = () => {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    overview: '',
-    image: '',
-    venue: '',
-    location: '',
-    date: '',
-    time: '',
-    mode: 'offline' as 'online' | 'offline' | 'hybrid',
-    audience: '',
-    organizer: '',
-    agenda: [''],
-  })
+  const [open, setOpen] = useState(false)
 
-  const createEventMutation = useMutation({
-    mutationFn: orpc.events.createEvent.mutate,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['events'] })
-      navigate({ to: '/' })
+  const createEventMutation = useCreateEvent()
+
+  const form = useForm({
+    defaultValues: {
+      title: '',
+      description: '',
+      overview: '',
+      image: '',
+      venue: '',
+      location: '',
+      date: '',
+      time: '10:00:00',
+      mode: 'offline' as 'offline' | 'online' | 'hybrid',
+      audience: '',
+      organizer: '',
+      agenda: [''],
     },
-    onError: (error) => {
-      console.error('Failed to create event:', error)
+    validators: {
+      onSubmit: insertEventSchema,
+    },
+    onSubmit: async ({ value }) => {
+      const filteredAgenda = value.agenda.filter((item) => item.trim() !== '')
+      const eventData = {
+        ...value,
+        agenda: filteredAgenda.length > 0 ? filteredAgenda : [''],
+      }
+
+      const result = insertEventSchema.safeParse(eventData)
+      if (result.success) {
+        createEventMutation.mutate(result.data)
+      }
     },
   })
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const filteredAgenda = formData.agenda.filter(item => item.trim() !== '')
-    createEventMutation.mutate({
-      ...formData,
-      agenda: filteredAgenda,
-    })
-  }
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = e.target
-    setFormData(prev => ({ ...prev, [name]: value }))
-  }
-
-  const handleAgendaChange = (index: number, value: string) => {
-    const newAgenda = [...formData.agenda]
-    newAgenda[index] = value
-    setFormData(prev => ({ ...prev, agenda: newAgenda }))
-  }
-
-  const addAgendaItem = () => {
-    setFormData(prev => ({ ...prev, agenda: [...prev.agenda, ''] }))
-  }
-
-  const removeAgendaItem = (index: number) => {
-    if (formData.agenda.length > 1) {
-      const newAgenda = formData.agenda.filter((_, i) => i !== index)
-      setFormData(prev => ({ ...prev, agenda: newAgenda }))
-    }
-  }
 
   return (
     <div className='min-h-screen container mx-auto px-4 py-8'>
       <div className='max-w-2xl mx-auto'>
         <h1 className='text-3xl font-bold mb-8'>Create New Event</h1>
 
-        <form onSubmit={handleSubmit} className='space-y-6'>
-          <div>
-            <label className='block text-sm font-medium mb-2'>Title</label>
-            <Input
-              name='title'
-              value={formData.title}
-              onChange={handleInputChange}
-              required
-              placeholder='Event title'
-            />
-          </div>
-
-          <div>
-            <label className='block text-sm font-medium mb-2'>Description</label>
-            <textarea
-              name='description'
-              value={formData.description}
-              onChange={handleInputChange}
-              required
-              rows={4}
-              className='w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground'
-              placeholder='Detailed description of the event'
-            />
-          </div>
-
-          <div>
-            <label className='block text-sm font-medium mb-2'>Overview</label>
-            <textarea
-              name='overview'
-              value={formData.overview}
-              onChange={handleInputChange}
-              required
-              rows={2}
-              className='w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground'
-              placeholder='Brief overview (max 500 characters)'
-            />
-          </div>
-
-          <div>
-            <label className='block text-sm font-medium mb-2'>Image URL</label>
-            <Input
-              name='image'
-              value={formData.image}
-              onChange={handleInputChange}
-              required
-              placeholder='https://example.com/event-image.jpg'
-            />
-          </div>
-
-          <div>
-            <label className='block text-sm font-medium mb-2'>Venue</label>
-            <Input
-              name='venue'
-              value={formData.venue}
-              onChange={handleInputChange}
-              required
-              placeholder='Event venue'
-            />
-          </div>
-
-          <div>
-            <label className='block text-sm font-medium mb-2'>Location</label>
-            <Input
-              name='location'
-              value={formData.location}
-              onChange={handleInputChange}
-              required
-              placeholder='City, Country'
-            />
-          </div>
-
-          <div className='grid grid-cols-2 gap-4'>
-            <div>
-              <label className='block text-sm font-medium mb-2'>Date</label>
-              <Input
-                name='date'
-                type='date'
-                value={formData.date}
-                onChange={handleInputChange}
-                required
-              />
-            </div>
-
-            <div>
-              <label className='block text-sm font-medium mb-2'>Time</label>
-              <Input
-                name='time'
-                value={formData.time}
-                onChange={handleInputChange}
-                required
-                placeholder='14:00'
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className='block text-sm font-medium mb-2'>Mode</label>
-            <select
-              name='mode'
-              value={formData.mode}
-              onChange={handleInputChange}
-              required
-              className='w-full min-w-0 rounded-md border bg-background px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] h-9'
-            >
-              <option value='offline'>Offline</option>
-              <option value='online'>Online</option>
-              <option value='hybrid'>Hybrid</option>
-            </select>
-          </div>
-
-          <div>
-            <label className='block text-sm font-medium mb-2'>Audience</label>
-            <Input
-              name='audience'
-              value={formData.audience}
-              onChange={handleInputChange}
-              required
-              placeholder='Developers, Designers, etc.'
-            />
-          </div>
-
-          <div>
-            <label className='block text-sm font-medium mb-2'>Organizer</label>
-            <Input
-              name='organizer'
-              value={formData.organizer}
-              onChange={handleInputChange}
-              required
-              placeholder='Organization name'
-            />
-          </div>
-
-          <div>
-            <label className='block text-sm font-medium mb-2'>Agenda</label>
-            {formData.agenda.map((item, index) => (
-              <div key={index} className='flex gap-2 mb-2'>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            form.handleSubmit()
+          }}
+          className='space-y-6'
+        >
+          <form.Field name='title'>
+            {(field) => (
+              <div>
+                <Label htmlFor={field.name}>Title</Label>
                 <Input
-                  value={item}
-                  onChange={(e) => handleAgendaChange(index, e.target.value)}
-                  placeholder={`Agenda item ${index + 1}`}
+                  id={field.name}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder='Event title'
+                  className='mt-2'
+                  onBlur={field.handleBlur}
                 />
-                {formData.agenda.length > 1 && (
-                  <Button
-                    type='button'
-                    variant='destructive'
-                    onClick={() => removeAgendaItem(index)}
-                    className='px-3'
-                  >
-                    Remove
-                  </Button>
+                {field.state.meta.isValidating && (
+                  <p className='text-sm text-muted-foreground mt-1'>Checking availability...</p>
+                )}
+                {field.state.meta.errors && (
+                  <p className='text-sm text-destructive mt-1'>
+                    {field.state.meta.errors[0]?.message}
+                  </p>
                 )}
               </div>
-            ))}
-            <Button
-              type='button'
-              variant='outline'
-              onClick={addAgendaItem}
-              className='mt-2'
-            >
-              Add Agenda Item
-            </Button>
+            )}
+          </form.Field>
+
+          <form.Field name='description'>
+            {(field) => (
+              <div>
+                <Label htmlFor={field.name}>Description</Label>
+                <Textarea
+                  id={field.name}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder='Detailed description of the event'
+                  rows={4}
+                  className='mt-2'
+                  onBlur={field.handleBlur}
+                />
+                <div className='flex justify-between text-sm text-muted-foreground mt-1'>
+                  <span>Provide a detailed description of your event</span>
+                  <span>{field.state.value.length}/1000</span>
+                </div>
+                {field.state.meta.errors && (
+                  <p className='text-sm text-destructive mt-1'>
+                    {field.state.meta.errors[0]?.message}
+                  </p>
+                )}
+              </div>
+            )}
+          </form.Field>
+
+          <form.Field name='overview'>
+            {(field) => (
+              <div>
+                <Label htmlFor={field.name}>Overview</Label>
+                <Textarea
+                  id={field.name}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder='Brief overview (max 500 characters)'
+                  rows={2}
+                  className='mt-2'
+                  onBlur={field.handleBlur}
+                />
+                <div className='flex justify-between text-sm text-muted-foreground mt-1'>
+                  <span>Brief overview for quick preview</span>
+                  <span>{field.state.value.length}/500</span>
+                </div>
+                {field.state.meta.errors && (
+                  <p className='text-sm text-destructive mt-1'>
+                    {field.state.meta.errors[0]?.message}
+                  </p>
+                )}
+              </div>
+            )}
+          </form.Field>
+
+          <form.Field name='image'>
+            {(field) => (
+              <div>
+                <Label htmlFor={field.name}>Image URL</Label>
+                <Input
+                  id={field.name}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder='https://example.com/event-image.jpg'
+                  className='mt-2'
+                  onBlur={field.handleBlur}
+                />
+                {field.state.meta.errors && (
+                  <p className='text-sm text-destructive mt-1'>
+                    {field.state.meta.errors[0]?.message}
+                  </p>
+                )}
+              </div>
+            )}
+          </form.Field>
+
+          <form.Field name='venue'>
+            {(field) => (
+              <div>
+                <Label htmlFor={field.name}>Venue</Label>
+                <Input
+                  id={field.name}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder='Event venue'
+                  className='mt-2'
+                  onBlur={field.handleBlur}
+                />
+                {field.state.meta.errors && (
+                  <p className='text-sm text-destructive mt-1'>
+                    {field.state.meta.errors[0]?.message}
+                  </p>
+                )}
+              </div>
+            )}
+          </form.Field>
+
+          <form.Field name='location'>
+            {(field) => (
+              <div>
+                <Label htmlFor={field.name}>Location</Label>
+                <Input
+                  id={field.name}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder='City, Country'
+                  className='mt-2'
+                  onBlur={field.handleBlur}
+                />
+                {field.state.meta.errors && (
+                  <p className='text-sm text-destructive mt-1'>
+                    {field.state.meta.errors[0]?.message}
+                  </p>
+                )}
+              </div>
+            )}
+          </form.Field>
+
+          <div className='flex gap-6'>
+            <form.Field name='date'>
+              {(field) => {
+                const dateValue = field.state.value ? new Date(field.state.value) : undefined
+                const isValidDate = dateValue && !isNaN(dateValue.getTime())
+
+                return (
+                  <div className='flex w-full flex-col gap-3'>
+                    <Label htmlFor={field.name} className='px-1'>
+                      Date
+                    </Label>
+                    <div>
+                      <Popover open={open} onOpenChange={setOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant='outline'
+                            id={field.name}
+                            className='w-full justify-between font-normal'
+                          >
+                            {isValidDate ? format(dateValue, 'PPP') : 'Pick a date'}
+                            <ChevronDownIcon />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className='w-auto overflow-hidden p-0' align='start'>
+                          <Calendar
+                            mode='single'
+                            captionLayout='dropdown'
+                            selected={isValidDate ? dateValue : undefined}
+                            onSelect={(date) => {
+                              field.handleChange(date ? format(date, 'PPP') : '')
+                              setOpen(false)
+                            }}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      {field.state.meta.errors && (
+                        <p className='text-sm text-destructive mt-1'>
+                          {field.state.meta.errors[0]?.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )
+              }}
+            </form.Field>
+
+            <div className='flex gap-4'>
+              <form.Field name='time'>
+                {(field) => (
+                  <div className='flex flex-col gap-3'>
+                    <Label htmlFor={field.name} className='px-1'>
+                      Time
+                    </Label>
+                    <div>
+                      <Input
+                        id={field.name}
+                        type='time'
+                        step={'1'}
+                        value={field.state.value}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        className='bg-background appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none'
+                        onBlur={field.handleBlur}
+                      />
+                      {field.state.meta.errors && (
+                        <p className='text-sm text-destructive mt-1'>
+                          {field.state.meta.errors[0]?.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </form.Field>
+            </div>
           </div>
 
+          <form.Field name='mode'>
+            {(field) => (
+              <div>
+                <Label htmlFor={field.name}>Mode</Label>
+                <Select
+                  value={field.state.value}
+                  onValueChange={(value) =>
+                    field.handleChange(value as 'online' | 'offline' | 'hybrid')
+                  }
+                >
+                  <SelectTrigger className='mt-2'>
+                    <SelectValue placeholder='Select mode' />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='offline'>Offline</SelectItem>
+                    <SelectItem value='online'>Online</SelectItem>
+                    <SelectItem value='hybrid'>Hybrid</SelectItem>
+                  </SelectContent>
+                </Select>
+                {field.state.meta.errors && (
+                  <p className='text-sm text-destructive mt-1'>
+                    {field.state.meta.errors[0]?.message}
+                  </p>
+                )}
+              </div>
+            )}
+          </form.Field>
+
+          <form.Field name='audience'>
+            {(field) => (
+              <div>
+                <Label htmlFor={field.name}>Audience</Label>
+                <Input
+                  id={field.name}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder='Developers, Designers, etc.'
+                  className='mt-2'
+                  onBlur={field.handleBlur}
+                />
+                {field.state.meta.errors && (
+                  <p className='text-sm text-destructive mt-1'>
+                    {field.state.meta.errors[0]?.message}
+                  </p>
+                )}
+              </div>
+            )}
+          </form.Field>
+
+          <form.Field name='organizer'>
+            {(field) => (
+              <div>
+                <Label htmlFor={field.name}>Organizer</Label>
+                <Input
+                  id={field.name}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder='Organization name'
+                  className='mt-2'
+                  onBlur={field.handleBlur}
+                />
+                {field.state.meta.errors && (
+                  <p className='text-sm text-destructive mt-1'>
+                    {field.state.meta.errors[0]?.message}
+                  </p>
+                )}
+              </div>
+            )}
+          </form.Field>
+
+          <form.Field name='agenda'>
+            {(field) => (
+              <div>
+                <Label htmlFor={field.name}>
+                  Agenda <span className='text-muted-foreground'>(optional)</span>
+                </Label>
+                <div className='space-y-2 mt-2'>
+                  {field.state.value.map((item, index) => (
+                    <div key={item} className='flex gap-2'>
+                      <Input
+                        value={item}
+                        onChange={(e) => {
+                          const newAgenda = [...field.state.value]
+                          newAgenda[index] = e.target.value
+                          field.handleChange(newAgenda)
+                        }}
+                        placeholder={`Agenda item ${index + 1}`}
+                        onBlur={field.handleBlur}
+                        className={item.length > 200 ? 'border-destructive' : ''}
+                      />
+                      {field.state.value.length > 1 && (
+                        <Button
+                          type='button'
+                          variant='destructive'
+                          onClick={() => {
+                            const newAgenda = field.state.value.filter((_, i) => i !== index)
+                            field.handleChange(newAgenda)
+                          }}
+                          className='px-3'
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                  <div className='flex flex-col gap-2'>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      onClick={() => {
+                        if (field.state.value.length < 20) {
+                          field.handleChange([...field.state.value, ''])
+                        }
+                      }}
+                      className='mt-2'
+                      disabled={field.state.value.length >= 20}
+                    >
+                      Add Agenda Item
+                    </Button>
+                    <p className='text-sm text-muted-foreground'>
+                      {field.state.value.length}/20 items
+                    </p>
+                  </div>
+                </div>
+                {field.state.meta.errors && (
+                  <p className='text-sm text-destructive mt-1'>
+                    {field.state.meta.errors[0]?.message}
+                  </p>
+                )}
+              </div>
+            )}
+          </form.Field>
+
           <div className='flex gap-4'>
-            <Button
-              type='submit'
-              disabled={createEventMutation.isPending}
-              className='flex-1'
-            >
-              {createEventMutation.isPending ? 'Creating...' : 'Create Event'}
-            </Button>
-            <Button
-              type='button'
-              variant='outline'
-              onClick={() => navigate({ to: '/' })}
-            >
+            <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
+              {([canSubmit, isSubmitting]) => (
+                <Button
+                  type='submit'
+                  disabled={!canSubmit || createEventMutation.isPending}
+                  className='flex-1'
+                >
+                  {isSubmitting || createEventMutation.isPending ? (
+                    <>
+                      <div className='animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2' />
+                      Creating Event...
+                    </>
+                  ) : (
+                    'Create Event'
+                  )}
+                </Button>
+              )}
+            </form.Subscribe>
+            <Button type='button' variant='outline' onClick={() => navigate({ to: '/' })}>
               Cancel
             </Button>
           </div>
+
+          {createEventMutation.error && (
+            <div className='mt-4 p-4 rounded-md bg-destructive/10 border border-destructive/20'>
+              <p className='text-sm text-destructive'>
+                Error creating event:{' '}
+                {createEventMutation.error.message || 'Something went wrong. Please try again.'}
+              </p>
+            </div>
+          )}
         </form>
       </div>
     </div>

@@ -70,7 +70,7 @@ function normalizeTime(timeString: string): string {
 }
 
 // Base schemas with additional validations
-const eventInsertBase = createInsertSchema(events, {
+export const eventInsertBase = createInsertSchema(events, {
   title: z
     .string()
     .min(1, 'Title is required')
