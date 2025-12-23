@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { orpc } from '@/orpc/client'
 
 export const useCreateEvent = () => {
@@ -9,6 +9,22 @@ export const useCreateEvent = () => {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: orpc.events.getAllEvents.key() })
       },
+    }),
+  )
+}
+
+export const useEventBySlug = (slug: string) => {
+  return useQuery(
+    orpc.events.getEventBySlug.queryOptions({
+      input: { slug },
+    }),
+  )
+}
+
+export const useSimilarEventsBySlug = (slug: string) => {
+  return useQuery(
+    orpc.events.getSimilarEventsBySlug.queryOptions({
+      input: { slug },
     }),
   )
 }

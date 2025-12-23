@@ -1,21 +1,7 @@
-import { useMutation } from '@tanstack/react-query'
 import { Activity, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { orpc } from '@/orpc/client'
-
-const useCreateBooking = (eventId: number, slug: string) => {
-  return useMutation(
-    orpc.bookings.createBooking.mutationOptions({
-      onError: (_error, _variables, context) => {
-        console.error('Booking creation failed:', _error)
-      },
-      onSuccess: (data, variables) => {
-        console.log('Booking created successfully:', data)
-      },
-    }),
-  )
-}
+import { useCreateBooking } from '@/hooks/queries/bookings.queries'
 
 const BookEvent = ({ eventId, slug }: { eventId: number; slug: string }) => {
   const [email, setEmail] = useState('')

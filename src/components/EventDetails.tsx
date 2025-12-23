@@ -1,7 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
 import BookEvent from '@/components/BookEvent'
 import EventCard from '@/components/EventCard'
-import { orpc } from '@/orpc/client'
+import { useEventBySlug, useSimilarEventsBySlug } from '@/hooks/queries/events.queries'
 
 const EventDetailItem = ({ icon, alt, label }: { icon: string; alt: string; label: string }) => (
   <div className='flex flex-row gap-2 items-center'>
@@ -43,17 +42,8 @@ const EventTags = ({ tags }: { tags: string[] }) => (
 )
 
 const EventDetails = ({ slug }: { slug: string }) => {
-  const { data: event } = useQuery(
-    orpc.events.getEventBySlug.queryOptions({
-      input: { slug },
-    }),
-  )
-
-  const { data: similarEvents } = useQuery(
-    orpc.events.getSimilarEventsBySlug.queryOptions({
-      input: { slug },
-    }),
-  )
+  const { data: event } = useEventBySlug(slug)
+  const { data: similarEvents } = useSimilarEventsBySlug(slug)
 
   const {
     description,
