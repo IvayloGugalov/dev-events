@@ -2,13 +2,16 @@ import { relations } from 'drizzle-orm'
 import { bookings } from './bookings'
 import { events } from './events'
 import { bookingTags, eventTags, tags } from './tags'
+import { eventViews } from './views'
 
 export * from './bookings'
 export * from './events'
 export * from './tags'
+export * from './views'
 
 export const eventsRelations = relations(events, ({ many }) => ({
   eventTags: many(eventTags),
+  views: many(eventViews),
 }))
 
 export const bookingsRelations = relations(bookings, ({ one, many }) => ({
@@ -46,10 +49,18 @@ export const bookingTagsRelations = relations(bookingTags, ({ one }) => ({
   }),
 }))
 
+export const eventViewsRelations = relations(eventViews, ({ one }) => ({
+  event: one(events, {
+    fields: [eventViews.eventId],
+    references: [events.id],
+  }),
+}))
+
 export const schemaRelations = {
   events: eventsRelations,
   bookings: bookingsRelations,
   tags: tagsRelations,
   eventTags: eventTagsRelations,
   bookingTags: bookingTagsRelations,
+  eventViews: eventViewsRelations,
 }
