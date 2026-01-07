@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -110,7 +110,7 @@ const CreateEvent = () => {
                 />
                 <div className='flex justify-between text-sm text-muted-foreground mt-1'>
                   <span>Provide a detailed description of your event</span>
-                  <span>{field.state.value.length}/1000</span>
+                  <span>{(field.state.value || '').length}/1000</span>
                 </div>
                 {field.state.meta.errors && (
                   <p className='text-sm text-destructive mt-1'>
@@ -136,7 +136,7 @@ const CreateEvent = () => {
                 />
                 <div className='flex justify-between text-sm text-muted-foreground mt-1'>
                   <span>Brief overview for quick preview</span>
-                  <span>{field.state.value.length}/500</span>
+                  <span>{(field.state.value || '').length}/500</span>
                 </div>
                 {field.state.meta.errors && (
                   <p className='text-sm text-destructive mt-1'>
@@ -363,7 +363,7 @@ const CreateEvent = () => {
                 </Label>
                 <div className='space-y-2 mt-2'>
                   {field.state.value.map((item, index) => (
-                    <div key={item} className='flex gap-2'>
+                    <div key={`${index}-${item}`} className='flex gap-2'>
                       <Input
                         value={item}
                         onChange={(e) => {
@@ -437,8 +437,8 @@ const CreateEvent = () => {
                 </Button>
               )}
             </form.Subscribe>
-            <Button type='button' variant='outline' onClick={() => navigate({ to: '/' })}>
-              Cancel
+            <Button asChild variant='outline'>
+              <Link to='/'>Cancel</Link>
             </Button>
           </div>
 
